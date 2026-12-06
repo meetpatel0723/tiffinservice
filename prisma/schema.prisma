@@ -6,3 +6,1609 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum UserRoleType {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+}
+
+enum BusinessType {
+  HOME_KITCHEN
+  CLOUD_KITCHEN
+  RESTAURANT
+  CATERER
+}
+
+enum ProviderStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum ProviderVerificationStatus {
+  UNSUBMITTED
+  PENDING
+  VERIFIED
+  REJECTED
+  INFO_REQUESTED
+}
+
+enum ProviderDocumentStatus {
+  UPLOADED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum DocumentType {
+  FSSAI
+  PAN
+  GST
+  AADHAAR
+  ADDRESS_PROOF
+  OTHER
+}
+
+enum LocationType {
+  STATE
+  CITY
+  AREA
+  PINCODE
+}
+
+enum LocationStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  SNACK
+  DINNER
+}
+
+enum FoodType {
+  VEG
+  JAIN
+  NON_VEG
+  EGG
+}
+
+enum DeliveryMode {
+  DELIVERY
+  PICKUP
+  BOTH
+}
+
+enum FulfillmentMode {
+  DELIVERY
+  PICKUP
+}
+
+enum SubscriptionPlanDuration {
+  WEEKLY
+  MONTHLY
+  CUSTOM
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAUSED
+  EXPIRED
+  CANCELLED
+}
+
+enum SubscriptionScheduleStatus {
+  SCHEDULED
+  SKIPPED
+  PAUSED
+  CANCELLED
+}
+
+enum SubscriptionMealFulfillmentStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum SubscriptionPauseStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum SubscriptionSkipStatus {
+  ACTIVE
+  REVERTED
+}
+
+enum OrderStatus {
+  PLACED
+  CONFIRMED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  UPI
+  CARD
+  NETBANKING
+  WALLET
+  COD
+  OTHER
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+  CANCELLED
+}
+
+enum CommissionScope {
+  GLOBAL
+  PROVIDER
+  CATEGORY
+}
+
+enum CommissionStatus {
+  PENDING
+  ACCRUED
+  SETTLED
+  WAIVED
+}
+
+enum ProviderEarningStatus {
+  PENDING
+  AVAILABLE
+  PAID_OUT
+  ADJUSTED
+  CANCELLED
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REJECTED
+}
+
+enum PayoutTransactionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ReviewStatus {
+  PENDING
+  VISIBLE
+  HIDDEN
+  REJECTED
+}
+
+enum CouponDiscountType {
+  PERCENT
+  FLAT
+}
+
+enum CouponStatus {
+  ACTIVE
+  PAUSED
+  EXPIRED
+}
+
+enum CouponUsageStatus {
+  RESERVED
+  USED
+  REVERTED
+  EXPIRED
+}
+
+enum NotificationType {
+  ORDER
+  SUBSCRIPTION
+  PAYMENT
+  REVIEW
+  SYSTEM
+  ANNOUNCEMENT
+  PROMO
+}
+
+enum NotificationAudience {
+  ALL
+  CUSTOMERS
+  PROVIDERS
+  ADMINS
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENT
+  CANCELLED
+}
+
+enum ComplaintCategory {
+  ORDER_QUALITY
+  LATE_DELIVERY
+  PAYMENT
+  BEHAVIOR
+  OTHER
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+enum ComplaintPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum SupportCategory {
+  ORDER
+  PAYMENT
+  SUBSCRIPTION
+  PROVIDER
+  ACCOUNT
+  OTHER
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum ContentType {
+  HERO
+  BANNER
+  FEATURED_PROVIDERS
+  FEATURED_CATEGORIES
+  STATIC_PAGE
+  FAQ
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model User {
+  id              String        @id @default(cuid())
+  email           String?       @unique
+  phone           String?       @unique
+  name            String
+  avatarUrl       String?
+  status          AccountStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  roles                       UserRole[]
+  customerProfile             CustomerProfile?
+  providerProfile             ProviderProfile?
+  adminProfile                AdminProfile?
+  addresses                   Address[]
+  carts                       Cart[]
+  orders                      Order[]                @relation("CustomerOrders")
+  subscriptions               Subscription[]         @relation("CustomerSubscriptions")
+  orderStatusChanges          OrderStatusHistory[]   @relation("OrderStatusActor")
+  payments                    Payment[]              @relation("CustomerPayments")
+  reviews                     Review[]               @relation("CustomerReviews")
+  reviewReplies               Review[]               @relation("ProviderReviewReplies")
+  providerFavorites           ProviderFavorite[]
+  foodItemFavorites           FoodItemFavorite[]
+  notifications               Notification[]
+  notificationCampaigns       NotificationCampaign[] @relation("CampaignCreator")
+  createdCoupons              Coupon[]               @relation("CouponCreator")
+  complaints                  Complaint[]            @relation("ComplaintReporter")
+  assignedComplaints          Complaint[]            @relation("ComplaintAssignee")
+  supportTickets              SupportTicket[]
+  assignedTickets             SupportTicket[]        @relation("TicketAssignee")
+  supportTicketMessages       SupportTicketMessage[] @relation("TicketMessageAuthor")
+  complaintNotes              ComplaintNote[]        @relation("ComplaintNoteAuthor")
+  subscriptionSkips           SubscriptionSkip[]     @relation("SkipRequester")
+  requestedSubscriptionPauses SubscriptionPause[]    @relation("PauseRequester")
+  approvedSubscriptionPauses  SubscriptionPause[]    @relation("PauseApprover")
+  couponUsages                CouponUsage[]
+  refundProcessedBy           Refund[]               @relation("RefundProcessor")
+  adminActivityLogs           AdminActivityLog[]
+  verificationReviews         ProviderVerification[] @relation("VerificationReviewer")
+  documentReviews             ProviderDocument[]     @relation("DocumentReviewer")
+  updatedPlatformSettings     PlatformSetting[]      @relation("SettingUpdater")
+
+  @@index([status])
+}
+
+model UserRole {
+  id        String       @id @default(cuid())
+  userId    String
+  role      UserRoleType
+  createdAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@index([role])
+}
+
+model CustomerProfile {
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  displayName        String?
+  dateOfBirth        DateTime? @db.Date
+  defaultAddressId   String?
+  dietaryPreferences Json?
+  adminNotes         String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  defaultAddress Address? @relation(fields: [defaultAddressId], references: [id], onDelete: SetNull)
+}
+
+model ProviderProfile {
+  id                  String        @id @default(cuid())
+  userId              String        @unique
+  displayName         String?
+  phone               String?
+  whatsapp            String?
+  status              AccountStatus @default(ACTIVE)
+  onboardingCompleted Boolean       @default(false)
+  adminNotes          String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businesses ProviderBusiness[]
+
+  @@index([status])
+}
+
+model AdminRole {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  profiles        AdminProfile[]
+  rolePermissions AdminRolePermission[]
+}
+
+model AdminPermission {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  rolePermissions AdminRolePermission[]
+}
+
+model AdminRolePermission {
+  id                String @id @default(cuid())
+  adminRoleId       String
+  adminPermissionId String
+
+  role       AdminRole       @relation(fields: [adminRoleId], references: [id], onDelete: Cascade)
+  permission AdminPermission @relation(fields: [adminPermissionId], references: [id], onDelete: Cascade)
+
+  @@unique([adminRoleId, adminPermissionId])
+}
+
+model AdminProfile {
+  id          String        @id @default(cuid())
+  userId      String        @unique
+  adminRoleId String
+  status      AccountStatus @default(ACTIVE)
+  lastLoginAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role AdminRole @relation(fields: [adminRoleId], references: [id], onDelete: Restrict)
+
+  @@index([adminRoleId, status])
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String?
+  line1     String
+  line2     String?
+  city      String
+  state     String
+  pincode   String
+  phone     String?
+  country   String   @default("India")
+  latitude  Decimal? @db.Decimal(10, 7)
+  longitude Decimal? @db.Decimal(10, 7)
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders             Order[]
+  subscriptions      Subscription[]
+  defaultForProfiles CustomerProfile[]
+
+  @@index([userId, isDefault])
+  @@index([pincode])
+}
+
+model Location {
+  id        String         @id @default(cuid())
+  type      LocationType
+  name      String
+  slug      String?        @unique
+  pincode   String?
+  parentId  String?
+  status    LocationStatus @default(ACTIVE)
+  sortOrder Int            @default(0)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  parent               Location?             @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children             Location[]            @relation("LocationHierarchy")
+  providerServiceAreas ProviderServiceArea[]
+
+  @@index([type, status, parentId, pincode])
+}
+
+model ProviderBusiness {
+  id                     String         @id @default(cuid())
+  providerProfileId      String
+  slug                   String         @unique
+  businessName           String
+  tagline                String?
+  description            String?
+  businessType           BusinessType   @default(HOME_KITCHEN)
+  status                 ProviderStatus @default(DRAFT)
+  isPublished            Boolean        @default(false)
+  deletedAt              DateTime?
+  addressLine1           String?
+  addressLine2           String?
+  city                   String?
+  state                  String?
+  pincode                String?
+  country                String         @default("India")
+  latitude               Decimal?       @db.Decimal(10, 7)
+  longitude              Decimal?       @db.Decimal(10, 7)
+  phone                  String?
+  whatsapp               String?
+  coverImageUrl          String?
+  logoUrl                String?
+  deliveryMode           DeliveryMode   @default(BOTH)
+  baseDeliveryFee        Decimal        @default(0) @db.Decimal(12, 2)
+  minOrderAmount         Decimal        @default(0) @db.Decimal(12, 2)
+  prepTimeMinutes        Int            @default(15)
+  avgDeliveryTimeMinutes Int            @default(30)
+  establishedYear        Int?
+  homeCook               Boolean        @default(true)
+  ratingAverage          Decimal        @default(0) @db.Decimal(3, 2)
+  totalReviews           Int            @default(0)
+  publishedAt            DateTime?
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  providerProfile   ProviderProfile           @relation(fields: [providerProfileId], references: [id], onDelete: Cascade)
+  verification      ProviderVerification?
+  documents         ProviderDocument[]
+  serviceAreas      ProviderServiceArea[]
+  businessHours     BusinessHours[]
+  availability      ProviderAvailability?
+  unavailableDates  ProviderUnavailableDate[]
+  foodCategories    ProviderFoodCategory[]
+  foodItems         FoodItem[]
+  subscriptionPlans SubscriptionPlan[]
+  dailyMenus        DailyMenu[]
+  weeklyMenus       WeeklyMenu[]
+  orders            Order[]
+  subscriptions     Subscription[]
+  reviews           Review[]
+  payments          Payment[]
+  earnings          ProviderEarning[]
+  payouts           Payout[]
+  payoutAccounts    ProviderPayoutAccount[]
+  coupons           Coupon[]
+  commissionRules   CommissionRule[]
+  commissions       Commission[]
+  providerFavorites ProviderFavorite[]
+  notifications     Notification[]
+  complaints        Complaint[]
+  supportTickets    SupportTicket[]
+
+  @@index([providerProfileId, status, isPublished])
+  @@index([city, pincode, status])
+  @@index([deletedAt])
+}
+
+model ProviderVerification {
+  id                 String                     @id @default(cuid())
+  providerBusinessId String                     @unique
+  status             ProviderVerificationStatus @default(UNSUBMITTED)
+  submittedAt        DateTime?
+  reviewedAt         DateTime?
+  reviewedById       String?
+  rejectionReason    String?
+  infoRequestedNotes String?
+  internalNotes      String?
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+  reviewedBy       User?            @relation("VerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([reviewedById])
+}
+
+model ProviderDocument {
+  id                 String                 @id @default(cuid())
+  providerBusinessId String
+  type               DocumentType
+  title              String?
+  fileUrl            String
+  storageKey         String?
+  mimeType           String?
+  fileSize           Int?
+  status             ProviderDocumentStatus @default(UPLOADED)
+  rejectionReason    String?
+  reviewedById       String?
+  reviewedAt         DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+  reviewedBy       User?            @relation("DocumentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([providerBusinessId, type, status])
+}
+
+model ProviderServiceArea {
+  id                 String   @id @default(cuid())
+  providerBusinessId String
+  locationId         String
+  deliveryAvailable  Boolean  @default(true)
+  deliveryFee        Decimal  @default(0) @db.Decimal(12, 2)
+  minOrderAmount     Decimal  @default(0) @db.Decimal(12, 2)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+  location         Location         @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  @@unique([providerBusinessId, locationId])
+  @@index([locationId, isActive])
+}
+
+model BusinessHours {
+  id                 String    @id @default(cuid())
+  providerBusinessId String
+  dayOfWeek          DayOfWeek
+  isOpen             Boolean   @default(true)
+  breakfastStart     String?
+  breakfastEnd       String?
+  lunchStart         String?
+  lunchEnd           String?
+  dinnerStart        String?
+  dinnerEnd          String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+
+  @@unique([providerBusinessId, dayOfWeek])
+}
+
+model ProviderAvailability {
+  id                 String   @id @default(cuid())
+  providerBusinessId String   @unique
+  isOpen             Boolean  @default(true)
+  ordersPaused       Boolean  @default(false)
+  breakfastAvailable Boolean  @default(true)
+  lunchAvailable     Boolean  @default(true)
+  snackAvailable     Boolean  @default(true)
+  dinnerAvailable    Boolean  @default(true)
+  maxOrdersPerDay    Int?
+  maxOrdersPerSlot   Int?
+  prepBufferMinutes  Int?
+  updatedAt          DateTime @updatedAt
+
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+}
+
+model ProviderUnavailableDate {
+  id                 String    @id @default(cuid())
+  providerBusinessId String
+  date               DateTime  @db.Date
+  mealType           MealType?
+  reason             String?
+  createdAt          DateTime  @default(now())
+
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+
+  @@index([providerBusinessId, date, mealType])
+}
+
+model ProviderPayoutAccount {
+  id                 String   @id @default(cuid())
+  providerBusinessId String
+  accountHolderName  String
+  bankName           String
+  accountNumber      String
+  ifsc               String
+  accountType        String?
+  isPrimary          Boolean  @default(false)
+  isVerified         Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  providerBusiness ProviderBusiness    @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+  payouts          Payout[]
+  transactions     PayoutTransaction[]
+
+  @@index([providerBusinessId, isPrimary])
+  @@index([providerBusinessId, isVerified])
+}
+
+model FoodCategory {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  imageUrl    String?
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  foodItems            FoodItem[]
+  providerFoodCategory ProviderFoodCategory[]
+  commissionRules      CommissionRule[]
+
+  @@index([slug, isActive])
+}
+
+model ProviderFoodCategory {
+  id                 String @id @default(cuid())
+  providerBusinessId String
+  foodCategoryId     String
+
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+  foodCategory     FoodCategory     @relation(fields: [foodCategoryId], references: [id], onDelete: Cascade)
+
+  @@unique([providerBusinessId, foodCategoryId])
+}
+
+model Ingredient {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String?  @unique
+  createdAt DateTime @default(now())
+
+  foodItems FoodItemIngredient[]
+}
+
+model FoodItemIngredient {
+  id           String  @id @default(cuid())
+  foodItemId   String
+  ingredientId String
+  quantity     String?
+  unit         String?
+  sortOrder    Int     @default(0)
+
+  foodItem   FoodItem   @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@unique([foodItemId, ingredientId])
+}
+
+model FoodItem {
+  id                 String     @id @default(cuid())
+  providerBusinessId String
+  categoryId         String
+  name               String
+  slug               String
+  description        String?
+  price              Decimal    @db.Decimal(12, 2)
+  compareAtPrice     Decimal?   @db.Decimal(12, 2)
+  foodType           FoodType   @default(VEG)
+  availableMealTypes MealType[]
+  prepTimeMinutes    Int        @default(15)
+  isAvailable        Boolean    @default(true)
+  isPublished        Boolean    @default(false)
+  isPopular          Boolean    @default(false)
+  isBestSeller       Boolean    @default(false)
+  sortOrder          Int        @default(0)
+  deletedAt          DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  providerBusiness  ProviderBusiness     @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+  category          FoodCategory         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images            FoodImage[]
+  ingredients       FoodItemIngredient[]
+  cartItems         CartItem[]
+  dailyMenuItems    DailyMenuItem[]
+  weeklyMenuItems   WeeklyMenuItem[]
+  orderItems        OrderItem[]
+  reviews           Review[]
+  foodItemFavorites FoodItemFavorite[]
+
+  @@unique([providerBusinessId, slug])
+  @@index([providerBusinessId, isPublished, isAvailable])
+  @@index([categoryId, foodType])
+  @@index([deletedAt])
+}
+
+model FoodImage {
+  id         String   @id @default(cuid())
+  foodItemId String
+  url        String
+  storageKey String?
+  altText    String?
+  isPrimary  Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  foodItem FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+
+  @@index([foodItemId, isPrimary])
+}
+
+model DailyMenu {
+  id                 String    @id @default(cuid())
+  providerBusinessId String
+  date               DateTime  @db.Date
+  breakfastAvailable Boolean   @default(true)
+  lunchAvailable     Boolean   @default(true)
+  snackAvailable     Boolean   @default(true)
+  dinnerAvailable    Boolean   @default(true)
+  isPublished        Boolean   @default(false)
+  publishedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+  items            DailyMenuItem[]
+
+  @@unique([providerBusinessId, date])
+  @@index([providerBusinessId, date, isPublished])
+}
+
+model DailyMenuItem {
+  id          String   @id @default(cuid())
+  dailyMenuId String
+  mealType    MealType
+  foodItemId  String
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  dailyMenu DailyMenu @relation(fields: [dailyMenuId], references: [id], onDelete: Cascade)
+  foodItem  FoodItem  @relation(fields: [foodItemId], references: [id], onDelete: Restrict)
+
+  @@unique([dailyMenuId, mealType, foodItemId])
+  @@index([foodItemId, mealType])
+}
+
+model WeeklyMenu {
+  id                 String    @id @default(cuid())
+  providerBusinessId String
+  name               String    @default("Weekly Menu")
+  isActive           Boolean   @default(true)
+  effectiveFrom      DateTime? @db.Date
+  effectiveTo        DateTime? @db.Date
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+  items            WeeklyMenuItem[]
+
+  @@index([providerBusinessId, isActive])
+}
+
+model WeeklyMenuItem {
+  id           String    @id @default(cuid())
+  weeklyMenuId String
+  dayOfWeek    DayOfWeek
+  mealType     MealType
+  foodItemId   String
+  sortOrder    Int       @default(0)
+  createdAt    DateTime  @default(now())
+
+  weeklyMenu WeeklyMenu @relation(fields: [weeklyMenuId], references: [id], onDelete: Cascade)
+  foodItem   FoodItem   @relation(fields: [foodItemId], references: [id], onDelete: Restrict)
+
+  @@unique([weeklyMenuId, dayOfWeek, mealType, foodItemId])
+  @@index([foodItemId, dayOfWeek, mealType])
+}
+
+model SubscriptionPlan {
+  id                 String                   @id @default(cuid())
+  providerBusinessId String
+  name               String
+  slug               String
+  description        String?
+  durationType       SubscriptionPlanDuration @default(CUSTOM)
+  durationDays       Int
+  mealsPerDay        Int
+  totalMeals         Int
+  mealTypes          MealType[]
+  serviceDays        DayOfWeek[]
+  fulfillmentModes   FulfillmentMode[]
+  price              Decimal                  @db.Decimal(12, 2)
+  currency           String                   @default("INR")
+  includedServices   String[]
+  skipMealPolicy     String?
+  pausePolicy        String?
+  maxSkipsPerWeek    Int?
+  maxPauseDays       Int?
+  isPublished        Boolean                  @default(false)
+  isActive           Boolean                  @default(true)
+  deletedAt          DateTime?
+  publishedAt        DateTime?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+  subscriptions    Subscription[]
+
+  @@unique([providerBusinessId, slug])
+  @@index([providerBusinessId, isPublished, isActive])
+  @@index([deletedAt])
+}
+
+model Subscription {
+  id                   String                   @id @default(cuid())
+  customerId           String
+  providerBusinessId   String
+  planId               String
+  status               SubscriptionStatus       @default(PENDING)
+  startDate            DateTime                 @db.Date
+  endDate              DateTime?                @db.Date
+  fulfillment          FulfillmentMode
+  addressId            String?
+  planName             String
+  planDescription      String?
+  planDurationType     SubscriptionPlanDuration
+  planDurationDays     Int
+  planMealsPerDay      Int
+  planDaysPerWeek      Int
+  planTotalMeals       Int
+  planMealTypes        MealType[]
+  planServiceDays      DayOfWeek[]
+  planFulfillmentModes FulfillmentMode[]
+  planSkipMealPolicy   String?
+  planPausePolicy      String?
+  planMaxSkipsPerWeek  Int?
+  planMaxPauseDays     Int?
+  planPrice            Decimal                  @db.Decimal(12, 2)
+  pricePerMeal         Decimal                  @db.Decimal(12, 2)
+  totalAmount          Decimal                  @db.Decimal(12, 2)
+  currency             String                   @default("INR")
+  completedMeals       Int                      @default(0)
+  skippedMeals         Int                      @default(0)
+  pausedDays           Int                      @default(0)
+  nextServiceDate      DateTime?                @db.Date
+  cancelledAt          DateTime?
+  cancellationReason   String?
+  adminNotes           String?
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+
+  customer         User                @relation("CustomerSubscriptions", fields: [customerId], references: [id], onDelete: Restrict)
+  providerBusiness ProviderBusiness    @relation(fields: [providerBusinessId], references: [id], onDelete: Restrict)
+  plan             SubscriptionPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
+  address          Address?            @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  meals            SubscriptionMeal[]
+  skips            SubscriptionSkip[]
+  pauses           SubscriptionPause[]
+  orders           Order[]
+  payments         Payment[]
+  reviews          Review[]
+  complaints       Complaint[]
+  supportTickets   SupportTicket[]
+  couponUsages     CouponUsage[]
+  commissions      Commission[]
+  providerEarnings ProviderEarning[]
+
+  @@index([customerId, status, startDate])
+  @@index([providerBusinessId, status])
+  @@index([planId])
+  @@index([endDate])
+}
+
+model SubscriptionMeal {
+  id                String                            @id @default(cuid())
+  subscriptionId    String
+  serviceDate       DateTime                          @db.Date
+  mealType          MealType
+  scheduleStatus    SubscriptionScheduleStatus        @default(SCHEDULED)
+  fulfillmentStatus SubscriptionMealFulfillmentStatus @default(PENDING)
+  serviceTime       String?
+  skipReason        String?
+  pauseReason       String?
+  createdAt         DateTime                          @default(now())
+  updatedAt         DateTime                          @updatedAt
+
+  subscription      Subscription       @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  orderItem         OrderItem?
+  subscriptionSkips SubscriptionSkip[]
+
+  @@unique([subscriptionId, serviceDate, mealType])
+  @@index([subscriptionId, serviceDate])
+  @@index([scheduleStatus, fulfillmentStatus])
+}
+
+model SubscriptionSkip {
+  id                 String                 @id @default(cuid())
+  subscriptionId     String
+  subscriptionMealId String?
+  serviceDate        DateTime               @db.Date
+  mealType           MealType
+  reason             String?
+  status             SubscriptionSkipStatus @default(ACTIVE)
+  requestedById      String?
+  revertedAt         DateTime?
+  createdAt          DateTime               @default(now())
+
+  subscription     Subscription      @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscriptionMeal SubscriptionMeal? @relation(fields: [subscriptionMealId], references: [id], onDelete: SetNull)
+  requestedBy      User?             @relation("SkipRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+
+  @@unique([subscriptionId, serviceDate, mealType])
+  @@index([subscriptionId, serviceDate, status])
+}
+
+model SubscriptionPause {
+  id             String                  @id @default(cuid())
+  subscriptionId String
+  startDate      DateTime                @db.Date
+  endDate        DateTime                @db.Date
+  reason         String?
+  status         SubscriptionPauseStatus @default(ACTIVE)
+  requestedById  String?
+  approvedById   String?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  requestedBy  User?        @relation("PauseRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+  approvedBy   User?        @relation("PauseApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([subscriptionId, startDate, endDate, status])
+}
+
+model Cart {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+}
+
+model CartItem {
+  id                  String   @id @default(cuid())
+  cartId              String
+  foodItemId          String
+  quantity            Int      @default(1)
+  mealType            MealType
+  serviceDate         DateTime @db.Date
+  unitPrice           Decimal? @db.Decimal(12, 2)
+  specialInstructions String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  cart     Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  foodItem FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, foodItemId, mealType, serviceDate])
+  @@index([cartId])
+}
+
+model Order {
+  id                    String          @id @default(cuid())
+  orderNumber           String          @unique
+  customerId            String
+  providerBusinessId    String
+  subscriptionId        String?
+  fulfillment           FulfillmentMode
+  status                OrderStatus     @default(PLACED)
+  serviceDate           DateTime        @db.Date
+  serviceTime           String?
+  addressId             String?
+  addressSnapshot       Json?
+  subtotal              Decimal         @db.Decimal(12, 2)
+  deliveryFee           Decimal         @default(0) @db.Decimal(12, 2)
+  tax                   Decimal         @default(0) @db.Decimal(12, 2)
+  discountAmount        Decimal         @default(0) @db.Decimal(12, 2)
+  total                 Decimal         @db.Decimal(12, 2)
+  commissionAmount      Decimal         @default(0) @db.Decimal(12, 2)
+  providerEarningAmount Decimal         @default(0) @db.Decimal(12, 2)
+  currency              String          @default("INR")
+  specialInstructions   String?
+  cancelledAt           DateTime?
+  cancellationReason    String?
+  adminNotes            String?
+  estimatedReadyAt      DateTime?
+  placedAt              DateTime        @default(now())
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  customer         User                 @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)
+  providerBusiness ProviderBusiness     @relation(fields: [providerBusinessId], references: [id], onDelete: Restrict)
+  subscription     Subscription?        @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  address          Address?             @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  items            OrderItem[]
+  statusHistory    OrderStatusHistory[]
+  payments         Payment[]
+  commissions      Commission[]
+  earnings         ProviderEarning[]
+  reviews          Review[]
+  complaints       Complaint[]
+  supportTickets   SupportTicket[]
+  couponUsages     CouponUsage[]
+
+  @@index([customerId, status, serviceDate])
+  @@index([providerBusinessId, status, serviceDate])
+  @@index([subscriptionId])
+  @@index([status, serviceDate])
+}
+
+model OrderItem {
+  id                 String    @id @default(cuid())
+  orderId            String
+  foodItemId         String?
+  subscriptionMealId String?   @unique
+  name               String
+  description        String?
+  unitPrice          Decimal   @db.Decimal(12, 2)
+  quantity           Int       @default(1)
+  mealType           MealType
+  serviceDate        DateTime  @db.Date
+  imageUrl           String?
+  foodType           FoodType?
+  notes              String?
+  sortOrder          Int       @default(0)
+  createdAt          DateTime  @default(now())
+
+  order            Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  foodItem         FoodItem?         @relation(fields: [foodItemId], references: [id], onDelete: SetNull)
+  subscriptionMeal SubscriptionMeal? @relation(fields: [subscriptionMealId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([foodItemId])
+  @@index([subscriptionMealId])
+}
+
+model OrderStatusHistory {
+  id          String      @id @default(cuid())
+  orderId     String
+  status      OrderStatus
+  note        String?
+  changedById String?
+  createdAt   DateTime    @default(now())
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation("OrderStatusActor", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+}
+
+model Payment {
+  id                 String        @id @default(cuid())
+  paymentNumber      String        @unique
+  customerId         String
+  providerBusinessId String
+  orderId            String?
+  subscriptionId     String?
+  amount             Decimal       @db.Decimal(12, 2)
+  currency           String        @default("INR")
+  method             PaymentMethod @default(OTHER)
+  status             PaymentStatus @default(PENDING)
+  gateway            String?
+  gatewayPaymentId   String?
+  gatewayOrderId     String?
+  transactionId      String?       @unique
+  failureReason      String?
+  paidAt             DateTime?
+  refundedAmount     Decimal       @default(0) @db.Decimal(12, 2)
+  metadata           Json?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  customer         User             @relation("CustomerPayments", fields: [customerId], references: [id], onDelete: Restrict)
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Restrict)
+  order            Order?           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  subscription     Subscription?    @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  refunds          Refund[]
+  commission       Commission?
+  providerEarning  ProviderEarning?
+
+  @@index([customerId, status])
+  @@index([providerBusinessId, status])
+  @@index([orderId])
+  @@index([subscriptionId])
+}
+
+model Refund {
+  id            String       @id @default(cuid())
+  paymentId     String
+  amount        Decimal      @db.Decimal(12, 2)
+  currency      String       @default("INR")
+  reason        String?
+  status        RefundStatus @default(PENDING)
+  processedById String?
+  processedAt   DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  payment     Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  processedBy User?   @relation("RefundProcessor", fields: [processedById], references: [id], onDelete: SetNull)
+
+  @@index([paymentId, status])
+}
+
+model CommissionRule {
+  id                 String          @id @default(cuid())
+  name               String
+  scope              CommissionScope @default(GLOBAL)
+  providerBusinessId String?
+  foodCategoryId     String?
+  percent            Decimal?        @db.Decimal(5, 2)
+  fixedAmount        Decimal?        @db.Decimal(12, 2)
+  priority           Int             @default(0)
+  effectiveFrom      DateTime?
+  effectiveTo        DateTime?
+  isActive           Boolean         @default(true)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  providerBusiness ProviderBusiness? @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+  foodCategory     FoodCategory?     @relation(fields: [foodCategoryId], references: [id], onDelete: SetNull)
+  commissions      Commission[]
+
+  @@index([scope, isActive, priority])
+  @@index([providerBusinessId])
+  @@index([foodCategoryId])
+}
+
+model Commission {
+  id                 String           @id @default(cuid())
+  paymentId          String           @unique
+  providerBusinessId String
+  orderId            String?
+  subscriptionId     String?
+  commissionRuleId   String?
+  baseAmount         Decimal          @db.Decimal(12, 2)
+  percent            Decimal          @default(0) @db.Decimal(5, 2)
+  amount             Decimal          @db.Decimal(12, 2)
+  currency           String           @default("INR")
+  status             CommissionStatus @default(PENDING)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  payment          Payment          @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Restrict)
+  order            Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  subscription     Subscription?    @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  rule             CommissionRule?  @relation(fields: [commissionRuleId], references: [id], onDelete: SetNull)
+
+  @@index([providerBusinessId, status])
+  @@index([orderId])
+  @@index([subscriptionId])
+}
+
+model ProviderEarning {
+  id                 String                @id @default(cuid())
+  paymentId          String                @unique
+  providerBusinessId String
+  orderId            String?
+  subscriptionId     String?
+  grossAmount        Decimal               @db.Decimal(12, 2)
+  commissionAmount   Decimal               @default(0) @db.Decimal(12, 2)
+  netAmount          Decimal               @db.Decimal(12, 2)
+  currency           String                @default("INR")
+  status             ProviderEarningStatus @default(PENDING)
+  availableAt        DateTime?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  payment          Payment          @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Restrict)
+  order            Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  subscription     Subscription?    @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  payoutItems      PayoutItem[]
+
+  @@index([providerBusinessId, status, availableAt])
+  @@index([orderId])
+  @@index([subscriptionId])
+}
+
+model Payout {
+  id                 String       @id @default(cuid())
+  payoutNumber       String       @unique
+  providerBusinessId String
+  payoutAccountId    String?
+  periodStart        DateTime     @db.Date
+  periodEnd          DateTime     @db.Date
+  grossAmount        Decimal      @db.Decimal(12, 2)
+  commissionAmount   Decimal      @default(0) @db.Decimal(12, 2)
+  netAmount          Decimal      @db.Decimal(12, 2)
+  currency           String       @default("INR")
+  status             PayoutStatus @default(PENDING)
+  method             String?
+  accountSnapshot    Json?
+  requestedAt        DateTime?
+  processedAt        DateTime?
+  failureReason      String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  providerBusiness ProviderBusiness       @relation(fields: [providerBusinessId], references: [id], onDelete: Restrict)
+  payoutAccount    ProviderPayoutAccount? @relation(fields: [payoutAccountId], references: [id], onDelete: SetNull)
+  items            PayoutItem[]
+  transactions     PayoutTransaction[]
+
+  @@index([providerBusinessId, status, periodStart, periodEnd])
+}
+
+model PayoutItem {
+  id                String   @id @default(cuid())
+  payoutId          String
+  providerEarningId String   @unique
+  amount            Decimal  @db.Decimal(12, 2)
+  currency          String   @default("INR")
+  createdAt         DateTime @default(now())
+
+  payout          Payout          @relation(fields: [payoutId], references: [id], onDelete: Cascade)
+  providerEarning ProviderEarning @relation(fields: [providerEarningId], references: [id], onDelete: Restrict)
+
+  @@index([payoutId])
+}
+
+model PayoutTransaction {
+  id              String                  @id @default(cuid())
+  payoutId        String
+  payoutAccountId String?
+  transactionId   String?                 @unique
+  method          String?
+  amount          Decimal                 @db.Decimal(12, 2)
+  currency        String                  @default("INR")
+  status          PayoutTransactionStatus @default(PENDING)
+  gatewayResponse Json?
+  createdAt       DateTime                @default(now())
+
+  payout        Payout                 @relation(fields: [payoutId], references: [id], onDelete: Cascade)
+  payoutAccount ProviderPayoutAccount? @relation(fields: [payoutAccountId], references: [id], onDelete: SetNull)
+
+  @@index([payoutId, status])
+}
+
+model Review {
+  id                 String       @id @default(cuid())
+  customerId         String
+  providerBusinessId String
+  orderId            String?
+  foodItemId         String?
+  subscriptionId     String?
+  rating             Int
+  title              String?
+  comment            String?
+  status             ReviewStatus @default(PENDING)
+  providerReply      String?
+  repliedAt          DateTime?
+  repliedById        String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  customer         User             @relation("CustomerReviews", fields: [customerId], references: [id], onDelete: Restrict)
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Restrict)
+  order            Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  foodItem         FoodItem?        @relation(fields: [foodItemId], references: [id], onDelete: SetNull)
+  subscription     Subscription?    @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  repliedBy        User?            @relation("ProviderReviewReplies", fields: [repliedById], references: [id], onDelete: SetNull)
+
+  @@index([providerBusinessId, status, rating])
+  @@index([customerId])
+  @@index([orderId])
+}
+
+model ProviderFavorite {
+  id                 String   @id @default(cuid())
+  userId             String
+  providerBusinessId String
+  createdAt          DateTime @default(now())
+
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  providerBusiness ProviderBusiness @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, providerBusinessId])
+  @@index([providerBusinessId])
+}
+
+model FoodItemFavorite {
+  id         String   @id @default(cuid())
+  userId     String
+  foodItemId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  foodItem FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, foodItemId])
+  @@index([foodItemId])
+}
+
+model Coupon {
+  id                 String             @id @default(cuid())
+  providerBusinessId String?
+  code               String             @unique
+  title              String?
+  description        String?
+  discountType       CouponDiscountType
+  discountValue      Decimal            @db.Decimal(12, 2)
+  minOrderAmount     Decimal            @default(0) @db.Decimal(12, 2)
+  maxDiscountAmount  Decimal?           @db.Decimal(12, 2)
+  usageLimit         Int?
+  usedCount          Int                @default(0)
+  startDate          DateTime?
+  endDate            DateTime?
+  status             CouponStatus       @default(ACTIVE)
+  createdById        String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  providerBusiness ProviderBusiness? @relation(fields: [providerBusinessId], references: [id], onDelete: Cascade)
+  createdBy        User?             @relation("CouponCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  usages           CouponUsage[]
+
+  @@index([providerBusinessId, status])
+  @@index([status, startDate, endDate])
+}
+
+model CouponUsage {
+  id             String            @id @default(cuid())
+  couponId       String
+  customerId     String
+  orderId        String?
+  subscriptionId String?
+  discountAmount Decimal           @db.Decimal(12, 2)
+  currency       String            @default("INR")
+  status         CouponUsageStatus @default(USED)
+  usedAt         DateTime          @default(now())
+
+  coupon       Coupon        @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  customer     User          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  order        Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([couponId, customerId])
+  @@index([orderId])
+  @@index([subscriptionId])
+}
+
+model NotificationCampaign {
+  id            String               @id @default(cuid())
+  title         String
+  message       String
+  type          NotificationType
+  audience      NotificationAudience @default(ALL)
+  targetUserIds Json?
+  status        CampaignStatus       @default(DRAFT)
+  scheduledAt   DateTime?
+  sentAt        DateTime?
+  createdById   String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  createdBy     User?          @relation("CampaignCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  notifications Notification[]
+
+  @@index([audience, status, scheduledAt])
+}
+
+model Notification {
+  id                 String           @id @default(cuid())
+  userId             String
+  campaignId         String?
+  providerBusinessId String?
+  type               NotificationType
+  title              String
+  body               String
+  link               String?
+  readAt             DateTime?
+  createdAt          DateTime         @default(now())
+
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign         NotificationCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  providerBusiness ProviderBusiness?     @relation(fields: [providerBusinessId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt, createdAt])
+  @@index([campaignId])
+}
+
+model Complaint {
+  id                 String            @id @default(cuid())
+  complaintNumber    String            @unique
+  reporterId         String
+  providerBusinessId String?
+  orderId            String?
+  subscriptionId     String?
+  category           ComplaintCategory
+  priority           ComplaintPriority @default(MEDIUM)
+  status             ComplaintStatus   @default(OPEN)
+  subject            String?
+  description        String
+  resolution         String?
+  assignedToId       String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  reporter         User              @relation("ComplaintReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  assignedTo       User?             @relation("ComplaintAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  providerBusiness ProviderBusiness? @relation(fields: [providerBusinessId], references: [id], onDelete: SetNull)
+  order            Order?            @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  subscription     Subscription?     @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  notes            ComplaintNote[]
+
+  @@index([reporterId, status])
+  @@index([providerBusinessId, status])
+  @@index([assignedToId, status])
+}
+
+model ComplaintNote {
+  id          String   @id @default(cuid())
+  complaintId String
+  authorId    String?
+  body        String
+  isInternal  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  author    User?     @relation("ComplaintNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([complaintId, createdAt])
+}
+
+model SupportTicket {
+  id                 String              @id @default(cuid())
+  ticketNumber       String              @unique
+  userId             String
+  providerBusinessId String?
+  orderId            String?
+  subscriptionId     String?
+  category           SupportCategory
+  subject            String
+  description        String
+  status             SupportTicketStatus @default(OPEN)
+  priority           ComplaintPriority?
+  assignedToId       String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  user             User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assignedTo       User?                  @relation("TicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  providerBusiness ProviderBusiness?      @relation(fields: [providerBusinessId], references: [id], onDelete: SetNull)
+  order            Order?                 @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  subscription     Subscription?          @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  messages         SupportTicketMessage[]
+
+  @@index([userId, status])
+  @@index([providerBusinessId, status])
+  @@index([assignedToId, status])
+}
+
+model SupportTicketMessage {
+  id         String   @id @default(cuid())
+  ticketId   String
+  authorId   String?
+  body       String
+  isInternal Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User?         @relation("TicketMessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+}
+
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  group       String?
+  description String?
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  updatedBy User? @relation("SettingUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+model ContentSection {
+  id          String        @id @default(cuid())
+  title       String
+  type        ContentType
+  slug        String?       @unique
+  content     Json
+  status      ContentStatus @default(DRAFT)
+  sortOrder   Int           @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([type, status, sortOrder])
+}
+
+model AdminActivityLog {
+  id          String   @id @default(cuid())
+  adminUserId String?
+  action      String
+  entityType  String?
+  entityId    String?
+  metadata    Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  adminUser User? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([adminUserId, createdAt])
+  @@index([entityType, entityId])
+}
