@@ -11,6 +11,10 @@ import {
 } from "@/lib/admin/shared";
 import { optionalStringField } from "@/lib/admin/shared";
 import { isRecord } from "@/lib/auth/validation";
+import {
+  activateSubscription,
+  applyTerminalSubscriptionState,
+} from "@/lib/subscriptions/service";
 
 const SUBSCRIPTION_STATUSES = new Set(Object.values(SubscriptionStatus) as string[]);
 
@@ -134,6 +138,13 @@ export async function getSubscription(id: string) {
           serviceTime: true,
           skipReason: true,
           pauseReason: true,
+          orderItem: {
+            select: {
+              order: {
+                select: { id: true, orderNumber: true, status: true, serviceDate: true, total: true },
+              },
+            },
+          },
         },
       },
       pauses: {
@@ -187,6 +198,13 @@ export async function updateSubscription(id: string, body: unknown) {
   const data: Record<string, unknown> = {};
   if (adminNotes !== undefined) data.adminNotes = adminNotes;
 
+  const activating =
+    statusValue === SubscriptionStatus.ACTIVE && subscription.status === SubscriptionStatus.PENDING;
+  const terminating =
+    statusValue !== undefined &&
+    (statusValue === SubscriptionStatus.CANCELLED || statusValue === SubscriptionStatus.EXPIRED) &&
+    subscription.status !== statusValue;
+
   if (statusValue) {
     const status = statusValue as SubscriptionStatus;
     if (status === subscription.status) throw badRequest("Subscription is already in this status");
@@ -194,18 +212,42 @@ export async function updateSubscription(id: string, body: unknown) {
     if (!allowed.includes(status)) {
       throw badRequest(`Cannot transition subscription from ${subscription.status} to ${status}`);
     }
-    data.status = status;
+    if (!activating) data.status = status;
     if (status === SubscriptionStatus.CANCELLED) {
       data.cancelledAt = new Date();
       if (cancellationReason) data.cancellationReason = cancellationReason;
     }
   }
 
-  if (Object.keys(data).length === 0) throw badRequest("No updatable fields provided");
+  if (Object.keys(data).length === 0 && !activating) {
+    throw badRequest("No updatable fields provided");
+  }
 
-  return prisma.subscription.update({
+  if (activating) {
+    // Activation goes through the shared boundary: computes endDate from the
+    // plan snapshot and generates the meal schedule. Admin notes are applied
+    // separately since financial snapshots are never touched here.
+    if (Object.keys(data).length > 0) {
+      await prisma.subscription.update({ where: { id: subscription.id }, data });
+    }
+    await activateSubscription(subscription.id);
+    return prisma.subscription.findUniqueOrThrow({
+      where: { id: subscription.id },
+      select: { id: true, status: true, adminNotes: true, cancelledAt: true, updatedAt: true },
+    });
+  }
+
+  const updated = await prisma.subscription.update({
     where: { id: subscription.id },
     data,
     select: { id: true, status: true, adminNotes: true, cancelledAt: true, updatedAt: true },
   });
+
+  if (terminating) {
+    await prisma.$transaction((tx) =>
+      applyTerminalSubscriptionState(tx, subscription.id)
+    );
+  }
+
+  return updated;
 }

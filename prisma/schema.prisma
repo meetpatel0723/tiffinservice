@@ -942,6 +942,7 @@ model Subscription {
   endDate              DateTime?                @db.Date
   fulfillment          FulfillmentMode
   addressId            String?
+  addressSnapshot      Json?
   planName             String
   planDescription      String?
   planDurationType     SubscriptionPlanDuration
@@ -960,6 +961,7 @@ model Subscription {
   pricePerMeal         Decimal                  @db.Decimal(12, 2)
   totalAmount          Decimal                  @db.Decimal(12, 2)
   currency             String                   @default("INR")
+  idempotencyKey       String?                  @unique
   completedMeals       Int                      @default(0)
   skippedMeals         Int                      @default(0)
   pausedDays           Int                      @default(0)

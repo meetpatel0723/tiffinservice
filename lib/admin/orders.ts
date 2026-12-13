@@ -11,6 +11,7 @@ import {
 } from "@/lib/admin/shared";
 import { optionalStringField } from "@/lib/admin/shared";
 import { isRecord } from "@/lib/auth/validation";
+import { syncSubscriptionMealsForOrder } from "@/lib/subscriptions/service";
 
 const ORDER_STATUSES = new Set(Object.values(OrderStatus) as string[]);
 
@@ -187,8 +188,8 @@ export async function updateOrderStatus(id: string, adminUserId: string, body: u
   }
   if (isRefund && !note) throw badRequest("A note is required when refunding an order");
 
-  return prisma.$transaction(async (tx) => {
-    const updated = await tx.order.update({
+  const updated = await prisma.$transaction(async (tx) => {
+    const result = await tx.order.update({
       where: { id: order.id },
       data: {
         status,
@@ -201,6 +202,10 @@ export async function updateOrderStatus(id: string, adminUserId: string, body: u
     await tx.orderStatusHistory.create({
       data: { orderId: order.id, status, note: note ?? null, changedById: adminUserId },
     });
-    return updated;
+    return result;
   });
+
+  // Keep linked subscription meals in sync with the order lifecycle.
+  await syncSubscriptionMealsForOrder(order.id);
+  return updated;
 }

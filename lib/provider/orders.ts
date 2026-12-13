@@ -8,6 +8,7 @@ import {
 } from "@/generated/prisma/client";
 import { parsePageParams } from "@/lib/customer/validation";
 import { dateRangeParams, enumParam, searchString } from "@/lib/admin/shared";
+import { syncSubscriptionMealsForOrder } from "@/lib/subscriptions/service";
 
 const ORDER_STATUSES = new Set(Object.values(OrderStatus) as string[]);
 const FULFILLMENT_MODES = new Set(Object.values(FulfillmentMode) as string[]);
@@ -223,8 +224,8 @@ export async function updateProviderOrderStatus(
     throw badRequest("A reason is required when rejecting or cancelling an order");
   }
 
-  return prisma.$transaction(async (tx) => {
-    const updated = await tx.order.updateMany({
+  const updated = await prisma.$transaction(async (tx) => {
+    const result = await tx.order.updateMany({
       where: { id: order.id, status: order.status },
       data: {
         status,
@@ -245,7 +246,7 @@ export async function updateProviderOrderStatus(
           : {}),
       },
     });
-    if (updated.count !== 1) throw conflict("Order status changed concurrently");
+    if (result.count !== 1) throw conflict("Order status changed concurrently");
 
     await tx.orderStatusHistory.create({
       data: { orderId: order.id, status, note, changedById: actorUserId },
@@ -257,4 +258,8 @@ export async function updateProviderOrderStatus(
     });
     return fresh;
   });
+
+  // Keep linked subscription meals in sync with the order lifecycle.
+  await syncSubscriptionMealsForOrder(order.id);
+  return updated;
 }
