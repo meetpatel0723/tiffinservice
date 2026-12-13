@@ -19,7 +19,7 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState("");
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (!email.trim()) errs.email = "Email is required";
@@ -30,16 +30,27 @@ export default function AdminLoginPage() {
 
     setLoading(true);
     setFormError("");
-    setTimeout(() => {
-      setLoading(false);
-      if (password === "wrong") {
-        setFormError("Invalid email or password. Try again.");
-        toast("Login failed — check your credentials", "error");
-      } else {
-        toast(`Welcome back, ${email.split("@")[0]}!`, "success");
-        router.push("/admin/dashboard");
+    try {
+      const res = await fetch("/api/auth/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, rememberMe: remember }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message = data.error || "Invalid email or password. Try again.";
+        setFormError(message);
+        toast(message, "error");
+        return;
       }
-    }, 900);
+      toast("Welcome back!", "success");
+      router.push("/admin/dashboard");
+    } catch {
+      setFormError("Login failed. Please try again.");
+      toast("Login failed. Please try again.", "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

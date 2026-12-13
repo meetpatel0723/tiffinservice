@@ -40,14 +40,29 @@ export default function ProviderRegisterPage() {
     return Object.keys(e).length === 0;
   };
 
-  const submit = (ev: React.FormEvent) => {
+  const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (!validate()) return;
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const res = await fetch("/api/auth/provider/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, confirmPassword: form.confirm }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message = data.error || "Registration failed. Please try again.";
+        toast(message, "error");
+        return;
+      }
       toast("Account created! Let's set up your business.");
       router.push("/provider/onboarding");
-    }, 800);
+    } catch {
+      toast("Registration failed. Please try again.", "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

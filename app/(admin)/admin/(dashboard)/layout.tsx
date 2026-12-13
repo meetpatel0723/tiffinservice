@@ -1,9 +1,20 @@
 import type { ReactNode } from "react";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { UserRoleType } from "@/generated/prisma/client";
+import { requireRole } from "@/lib/auth/guards";
 import { AdminStoreProvider } from "@/lib/admin/store";
 import { AdminDashboardShell } from "@/components/admin/layout/topbar";
 
-export default function AdminDashboardLayout({ children }: { children: ReactNode }) {
+export const instant = false;
+
+export default async function AdminDashboardLayout({ children }: { children: ReactNode }) {
+  try {
+    await requireRole(UserRoleType.ADMIN);
+  } catch {
+    redirect("/admin/login");
+  }
+
   return (
     <AdminStoreProvider>
       <Suspense fallback={<div className="min-h-screen bg-muted/40" />}>

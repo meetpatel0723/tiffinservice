@@ -18,7 +18,7 @@ export default function ProviderLoginPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (!identifier.trim()) errs.identifier = "Email or mobile number is required";
@@ -26,10 +26,25 @@ export default function ProviderLoginPage() {
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setLoading(true);
-    setTimeout(() => {
-      toast("Welcome back, Aarti!");
+    try {
+      const res = await fetch("/api/auth/provider/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier, password, rememberMe: remember }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message = data.error || "Invalid email or password. Try again.";
+        toast(message, "error");
+        return;
+      }
+      toast("Welcome back!");
       router.push("/provider/dashboard");
-    }, 700);
+    } catch {
+      toast("Login failed. Please try again.", "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -86,7 +101,7 @@ export default function ProviderLoginPage() {
           Log in
         </Button>
         <p className="text-center text-xs text-zinc-400">
-          Demo login — any email/mobile and password works.
+          Use your registered email or mobile number.
         </p>
       </form>
     </AuthShell>
