@@ -1085,6 +1085,7 @@ model CartItem {
 model Order {
   id                    String          @id @default(cuid())
   orderNumber           String          @unique
+  idempotencyKey        String?         @unique
   customerId            String
   providerBusinessId    String
   subscriptionId        String?
