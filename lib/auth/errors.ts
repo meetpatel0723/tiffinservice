@@ -21,6 +21,10 @@ export function forbidden(message = "Forbidden") {
   return new AuthError(403, message);
 }
 
+export function notFound(message = "Not found") {
+  return new AuthError(404, message);
+}
+
 export function conflict(message = "Conflict") {
   return new AuthError(409, message);
 }
